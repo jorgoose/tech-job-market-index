@@ -4,7 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Tech Job Market Index",
   description:
-    "Software job postings (FRED/Indeed) vs. CS university enrollment trends",
+    "Weekly open tech jobs (TrueUp), plus JOLTS and Indeed job postings vs. CS bachelor's degrees",
 };
 
 export default function RootLayout({

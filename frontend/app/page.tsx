@@ -1,5 +1,13 @@
 import dynamic from "next/dynamic";
 import { getSummaryStats, JOBS_SOURCES } from "@/lib/data";
+import { formatDay, isTrueUpPaused, latestTrueUp, trueUp } from "@/lib/trueup";
+
+// Re-render daily so the TrueUp status flag tracks the current date between deploys.
+export const revalidate = 86400;
+
+const TrueUpChart = dynamic(() => import("@/components/TrueUpChart"), {
+  ssr: false,
+});
 
 const JobsEnrollmentChart = dynamic(
   () => import("@/components/JobsEnrollmentChart"),
@@ -21,6 +29,7 @@ function formatDate(dateStr: string) {
 
 export default function Home() {
   const stats = getSummaryStats();
+  const trueUpDate = formatDay(latestTrueUp.date);
   return (
     <main className="max-w-6xl mx-auto px-4 py-6 sm:py-10">
       {/* Header */}
@@ -29,12 +38,51 @@ export default function Home() {
           Tech Job Market Index
         </h1>
         <p className="mt-2 text-lg text-gray-500">
-          JOLTS job openings in the Information sector vs. national CS
-          bachelor&apos;s degrees conferred
+          Open tech jobs tracked by TrueUp, plus JOLTS and Indeed job postings
+          vs. national CS bachelor&apos;s degrees conferred
         </p>
       </header>
 
-      {/* Chart */}
+      {/* Headline: TrueUp open tech jobs */}
+      <section className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 md:p-8 mb-10">
+        <h2 className="text-xl font-semibold mb-1">Open Tech Jobs</h2>
+        <p className="text-sm text-gray-400 mb-4">
+          Weekly count from{" "}
+          <a
+            href={trueUp.sourceUrl}
+            className="underline hover:text-gray-600"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            TrueUp
+          </a>
+          , stored from a{" "}
+          <a
+            href={trueUp.retrievedVia}
+            className="underline hover:text-gray-600"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {`snapshot of ${formatDay(trueUp.snapshotDate)}`}
+          </a>
+        </p>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-6">
+          <p className="flex flex-wrap items-baseline gap-x-3">
+            <span className="text-4xl sm:text-5xl font-bold tracking-tight text-red-600">
+              {latestTrueUp.value.toLocaleString("en-US")}
+            </span>
+            <span className="text-gray-500">{`as of ${trueUpDate}`}</span>
+          </p>
+          {isTrueUpPaused(Date.now()) && (
+            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1 text-sm font-medium text-amber-800">
+              {`Updates paused: last TrueUp data point ${trueUpDate}`}
+            </p>
+          )}
+        </div>
+        <TrueUpChart />
+      </section>
+
+      {/* Job postings vs. degrees chart */}
       <section className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 md:p-8 mb-10">
         <h2 className="text-xl font-semibold mb-1">
           Job Postings vs. CS Bachelor&apos;s Degrees
@@ -51,13 +99,13 @@ export default function Home() {
       <section className="grid sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6 mb-6 sm:mb-10">
         <InsightCard
           value={`${stats.peakValue}K`}
-          label="Peak Job Openings"
+          label="Peak JOLTS Openings"
           detail={`${formatDate(stats.peakDate)} — +${Math.round(stats.peakVsPrePandemicPct)}% vs. 2019 avg`}
           color="red"
         />
         <InsightCard
           value={`${stats.latestValue}K`}
-          label="Latest Job Openings"
+          label="Latest JOLTS Openings"
           detail={`${formatDate(stats.latestDate)} — ${Math.round(stats.latestVsPrePandemicPct)}% vs. 2019 avg`}
           color="red"
         />
@@ -83,6 +131,27 @@ export default function Home() {
       {/* Sources */}
       <footer className="text-xs text-gray-400 space-y-1 pb-8">
         <p className="font-semibold text-gray-500">Data Sources</p>
+        <p>
+          Open Tech Jobs:{" "}
+          <a
+            href={trueUp.sourceUrl}
+            className="underline hover:text-gray-600"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {trueUp.source}
+          </a>{" "}
+          — Weekly, {`as of ${trueUpDate}`}. TrueUp blocks automated fetches, so
+          this is a manually updated{" "}
+          <a
+            href={trueUp.retrievedVia}
+            className="underline hover:text-gray-600"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {`snapshot of ${formatDay(trueUp.snapshotDate)}`}
+          </a>
+        </p>
         <p>
           Job Data (Source 1):{" "}
           <a

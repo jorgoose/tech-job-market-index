@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   ResponsiveContainer,
   ComposedChart,
@@ -14,22 +14,11 @@ import {
   ReferenceLine,
 } from "recharts";
 import { getMergedChartData, JOBS_SOURCES, type JobsSource } from "@/lib/data";
+import { useIsMobile } from "@/lib/useIsMobile";
 
 const JOB_COLOR = "#E63946";
 const JOB_SMOOTH_COLOR = "#A4161A";
 const ENROLL_COLOR = "#457B9D";
-
-function useIsMobile(breakpoint = 640) {
-  const [isMobile, setIsMobile] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia(`(max-width: ${breakpoint}px)`);
-    setIsMobile(mq.matches);
-    const handler = (e: MediaQueryListEvent) => setIsMobile(e.matches);
-    mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
-  }, [breakpoint]);
-  return isMobile;
-}
 
 function CustomTooltip({
   active,
