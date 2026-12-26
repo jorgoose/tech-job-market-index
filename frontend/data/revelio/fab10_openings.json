@@ -1,0 +1,27 @@
+{
+  "source": "Revelio Labs",
+  "title": "Entry-level and junior jobs fell to 28% of openings at the FAB 10",
+  "author": "Miles Jennings",
+  "sourceUrl": "https://www.reveliolabs.com/blog/entry-level-jobs-fab-10-openings",
+  "published": "2026-12-22",
+  "updated": "2026-12-24",
+  "note": "US job openings at the FAB 10, average week of each fall. Counts are approximate (\"about\") as published.",
+  "companies": [
+    "Alphabet",
+    "Amazon",
+    "Apple",
+    "Meta",
+    "Microsoft",
+    "NVIDIA",
+    "Tesla",
+    "SpaceX",
+    "OpenAI",
+    "Anthropic"
+  ],
+  "rows": [
+    { "fall": 2023, "all": 38300, "junior": 19900, "experienced": 18400, "juniorSharePct": 52.0 },
+    { "fall": 2024, "all": 55400, "junior": 17900, "experienced": 37600, "juniorSharePct": 32.3 },
+    { "fall": 2025, "all": 54700, "junior": 18100, "experienced": 36600, "juniorSharePct": 33.0 },
+    { "fall": 2026, "all": 66000, "junior": 18800, "experienced": 47300, "juniorSharePct": 28.4 }
+  ]
+}

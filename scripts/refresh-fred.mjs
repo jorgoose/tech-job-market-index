@@ -38,6 +38,36 @@ const SERIES = [
     frequency: "Daily",
     csv: "data/fred_software_jobs.csv",
   },
+  {
+    id: "IHLIDXUS",
+    title: "Job Postings on Indeed in the United States",
+    units: "Index, Feb 1 2020 = 100, 7-Day Average, Seasonally Adjusted",
+    frequency: "Daily",
+  },
+  {
+    id: "IHLIDXUSTPBAFI",
+    title: "Banking and Finance Job Postings on Indeed in the United States",
+    units: "Index, Feb 1 2020 = 100, 7-Day Average, Seasonally Adjusted",
+    frequency: "Daily",
+  },
+  {
+    id: "IHLIDXUSTPMARK",
+    title: "Marketing Job Postings on Indeed in the United States",
+    units: "Index, Feb 1 2020 = 100, 7-Day Average, Seasonally Adjusted",
+    frequency: "Daily",
+  },
+  {
+    id: "IHLIDXUSTPACCO",
+    title: "Accounting Job Postings on Indeed in the United States",
+    units: "Index, Feb 1 2020 = 100, 7-Day Average, Seasonally Adjusted",
+    frequency: "Daily",
+  },
+  {
+    id: "CGBD2024",
+    title: "Unemployment Rate - College Graduates - Bachelor's Degree, 20 to 24 years",
+    units: "Percent, Not Seasonally Adjusted",
+    frequency: "Monthly",
+  },
 ];
 
 /** Parse a FRED CSV into [{ date: "YYYY-MM-DD", value }], skipping missing values. */

@@ -9,6 +9,21 @@ export interface MonthlyObservation {
   partial?: boolean;
 }
 
+/** Format a YYYY-MM month as "Oct 2026". */
+export function formatMonth(month: string) {
+  return new Date(`${month}-01`).toLocaleDateString("en-US", {
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+/** Shift a YYYY-MM month by a number of months. */
+export function shiftMonth(month: string, offset: number) {
+  const [year, mm] = month.split("-").map(Number);
+  return new Date(Date.UTC(year, mm - 1 + offset, 1)).toISOString().slice(0, 7);
+}
+
 /**
  * FRED series JTU5100JOL — JOLTS Job Openings: Information Sector
  * (NAICS 51 — software publishers, data processing, telecom, internet services).
@@ -171,7 +186,7 @@ export const indeedSoftwareData: MonthlyObservation[] =
  * Format a series' latest observation date (not the fetch time) at its own
  * precision: "Oct 2026" for monthly series, "Dec 11, 2026" for daily ones.
  */
-function formatAsOf(series: { frequency: string; lastObservation: string }) {
+export function formatAsOf(series: { frequency: string; lastObservation: string }) {
   return new Date(series.lastObservation).toLocaleDateString("en-US", {
     month: "short",
     day: series.frequency === "Daily" ? "numeric" : undefined,
@@ -186,6 +201,8 @@ export interface JobsSourceConfig {
   label: string;
   shortLabel: string;
   unit: string;
+  /** Seasonal adjustment status, spelled out for display */
+  adjustment: string;
   yAxisDomain: [number, number];
   prePandemicRef: number | null;
   prePandemicLabel: string;
@@ -203,6 +220,7 @@ export const JOBS_SOURCES: Record<JobsSource, JobsSourceConfig> = {
     label: "JOLTS Job Openings — Information (NAICS 51)",
     shortLabel: "JOLTS Info Sector",
     unit: "Thousands, NSA",
+    adjustment: "Not seasonally adjusted",
     yAxisDomain: [0, 320],
     prePandemicRef: Math.round(prePandemicAvg),
     prePandemicLabel: "2019 avg (pre-pandemic)",
@@ -216,6 +234,7 @@ export const JOBS_SOURCES: Record<JobsSource, JobsSourceConfig> = {
     label: "Indeed Software Dev Postings Index",
     shortLabel: "Indeed Software Dev",
     unit: "Index, Feb 2020 = 100, SA",
+    adjustment: "Seasonally adjusted",
     yAxisDomain: [0, 250],
     prePandemicRef: 100,
     prePandemicLabel: "Feb 2020 baseline (100)",
@@ -229,20 +248,46 @@ export const JOBS_SOURCES: Record<JobsSource, JobsSourceConfig> = {
 };
 
 /**
- * Build a merged dataset for Recharts — monthly job data (raw + 3-mo MA)
- * with enrollment interpolated from spring-commencement anchor points.
+ * Build a merged dataset for Recharts — monthly job data (raw, 3-mo centered
+ * MA, 12-mo trailing average) with enrollment interpolated from
+ * spring-commencement anchor points.
  */
 export interface ChartDatum {
   date: string;
   label: string;
   jobOpenings: number;
   jobOpeningsSmoothed: number | null;
+  jobOpeningsTrailing12: number | null;
   enrollment: number | null;
+}
+
+/**
+ * Average of the 12 months ending at each month. A month is left out of the
+ * result unless all 12 months are published and complete.
+ */
+function trailing12Averages(observations: MonthlyObservation[]) {
+  const complete = new Map(
+    observations.filter((d) => !d.partial).map((d) => [d.date, d.value])
+  );
+  const averages = new Map<string, number>();
+  for (const { date } of observations) {
+    let sum = 0;
+    let count = 0;
+    for (let offset = -11; offset <= 0; offset++) {
+      const value = complete.get(shiftMonth(date, offset));
+      if (value === undefined) break;
+      sum += value;
+      count += 1;
+    }
+    if (count === 12) averages.set(date, Math.round((sum / 12) * 100) / 100);
+  }
+  return averages;
 }
 
 export function getMergedChartData(source: JobsSource = "jolts"): ChartDatum[] {
   const jobsData = source === "jolts" ? jobOpeningsData : indeedSoftwareData;
   const yearlyTotals = getYearlyTotals();
+  const trailing12 = trailing12Averages(jobsData);
 
   // Anchor completions at June of each year (spring commencement)
   const anchors: { ts: number; enrollment: number }[] = yearlyTotals.map(
@@ -275,17 +320,12 @@ export function getMergedChartData(source: JobsSource = "jolts"): ChartDatum[] {
       }
     }
 
-    const d = new Date(yyyy, mm - 1, 1);
-    const label = d.toLocaleDateString("en-US", {
-      month: "short",
-      year: "numeric",
-    });
-
     return {
       date: jp.date,
-      label,
+      label: formatMonth(jp.date),
       jobOpenings: jp.value,
       jobOpeningsSmoothed: null as number | null,
+      jobOpeningsTrailing12: trailing12.get(jp.date) ?? null,
       enrollment,
     };
   });

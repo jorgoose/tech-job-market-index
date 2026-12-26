@@ -20,6 +20,20 @@ const JOB_COLOR = "#E63946";
 const JOB_SMOOTH_COLOR = "#A4161A";
 const ENROLL_COLOR = "#457B9D";
 
+type Smoothing = "none" | "avg3" | "avg12";
+
+const SMOOTHING_OPTIONS: { value: Smoothing; label: string }[] = [
+  { value: "none", label: "None" },
+  { value: "avg3", label: "3-mo avg" },
+  { value: "avg12", label: "12-mo avg" },
+];
+
+const JOB_LINE_NAMES: Record<string, string> = {
+  jobOpenings: "Job Postings",
+  jobOpeningsSmoothed: "Jobs (3-mo avg)",
+  jobOpeningsTrailing12: "Jobs (12-mo avg)",
+};
+
 function CustomTooltip({
   active,
   payload,
@@ -45,9 +59,7 @@ function CustomTooltip({
         <p key={entry.dataKey} style={{ color: entry.color }}>
           {entry.name.includes("Degrees")
             ? "CS Degrees"
-            : entry.dataKey === "jobOpeningsSmoothed"
-              ? "Jobs (3-mo avg)"
-              : "Job Postings"}
+            : JOB_LINE_NAMES[entry.dataKey]}
           :{" "}
           <span className="font-mono font-semibold">
             {entry.name.includes("Degrees")
@@ -62,9 +74,10 @@ function CustomTooltip({
 
 export default function JobsEnrollmentChart() {
   const isMobile = useIsMobile();
-  const [smoothed, setSmoothed] = useState(false);
+  const [smoothing, setSmoothing] = useState<Smoothing>("none");
   const [source, setSource] = useState<JobsSource>("jolts");
 
+  const smoothed = smoothing !== "none";
   const config = JOBS_SOURCES[source];
   const data = useMemo(() => getMergedChartData(source), [source]);
 
@@ -99,26 +112,27 @@ export default function JobsEnrollmentChart() {
           </div>
         </div>
 
-        {/* Smoothing toggle */}
+        {/* Smoothing selector */}
         <div className="flex items-center gap-2">
-          <button
-            onClick={() => setSmoothed((s) => !s)}
-            className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
-              smoothed ? "bg-red-600" : "bg-gray-300"
-            }`}
-            role="switch"
-            aria-checked={smoothed}
-            aria-label="Toggle 3-month moving average"
-          >
-            <span
-              className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition-transform ${
-                smoothed ? "translate-x-[18px]" : "translate-x-[3px]"
-              }`}
-            />
-          </button>
-          <span className="text-sm text-gray-500">
-            3-month moving average
-          </span>
+          <span className="text-sm text-gray-500 whitespace-nowrap">Smoothing:</span>
+          <div className="flex rounded-lg border border-gray-200 overflow-hidden text-sm">
+            {SMOOTHING_OPTIONS.map(({ value, label }, i) => (
+              <button
+                key={value}
+                onClick={() => setSmoothing(value)}
+                aria-pressed={smoothing === value}
+                className={`px-3 py-1.5 transition-colors ${
+                  i > 0 ? "border-l border-gray-200" : ""
+                } ${
+                  smoothing === value
+                    ? "bg-red-600 text-white"
+                    : "bg-white text-gray-600 hover:bg-gray-50"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -142,6 +156,23 @@ export default function JobsEnrollmentChart() {
             (starts Feb 2020 — no pre-pandemic history)
           </span>
         )}
+        <span className="block mt-1">
+          <span className="font-semibold text-gray-500">
+            {config.adjustment}
+          </span>
+          {smoothing === "none" &&
+            (source === "jolts"
+              ? ", shown unsmoothed: some month-to-month moves, such as year-end dips, can be seasonal"
+              : ", shown without further smoothing")}
+          {smoothing === "avg3" &&
+            `, smoothed: dark line is a 3-month centered moving average${
+              source === "jolts" ? ", which reduces noise but not seasonality" : ""
+            }`}
+          {smoothing === "avg12" &&
+            `, smoothed: dark line is a 12-month trailing average of complete months${
+              source === "jolts" ? ", which evens out seasonal swings" : ""
+            }`}
+        </span>
       </p>
 
       <div className="w-full h-[350px] sm:h-[450px] md:h-[600px]">
@@ -296,12 +327,16 @@ export default function JobsEnrollmentChart() {
               legendType="none"
             />
 
-            {/* Job data — 3-month moving average (only when toggled on) */}
+            {/* Job data — selected moving average */}
             {smoothed && (
               <Line
                 yAxisId="jobs"
                 type="monotone"
-                dataKey="jobOpeningsSmoothed"
+                dataKey={
+                  smoothing === "avg3"
+                    ? "jobOpeningsSmoothed"
+                    : "jobOpeningsTrailing12"
+                }
                 name={config.label}
                 stroke={JOB_SMOOTH_COLOR}
                 strokeWidth={isMobile ? 2 : 2.5}
