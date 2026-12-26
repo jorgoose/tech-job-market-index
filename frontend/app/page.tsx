@@ -1,5 +1,5 @@
 import dynamic from "next/dynamic";
-import { getSummaryStats } from "@/lib/data";
+import { getSummaryStats, JOBS_SOURCES } from "@/lib/data";
 
 const JobsEnrollmentChart = dynamic(
   () => import("@/components/JobsEnrollmentChart"),
@@ -86,28 +86,29 @@ export default function Home() {
         <p>
           Job Data (Source 1):{" "}
           <a
-            href="https://fred.stlouisfed.org/series/JTU5100JOL"
+            href={JOBS_SOURCES.jolts.fredUrl}
             className="underline hover:text-gray-600"
             target="_blank"
             rel="noopener noreferrer"
           >
-            FRED JTU5100JOL
+            FRED {JOBS_SOURCES.jolts.fredSeries}
           </a>{" "}
           — BLS JOLTS Job Openings: Information Sector, NAICS 51
-          (Thousands, NSA)
+          (Thousands, NSA), {`as of ${JOBS_SOURCES.jolts.asOf}`}
         </p>
         <p>
           Job Data (Source 2):{" "}
           <a
-            href="https://fred.stlouisfed.org/series/IHLIDXUSTPSOFTDEVE"
+            href={JOBS_SOURCES.indeed.fredUrl}
             className="underline hover:text-gray-600"
             target="_blank"
             rel="noopener noreferrer"
           >
-            FRED IHLIDXUSTPSOFTDEVE
+            FRED {JOBS_SOURCES.indeed.fredSeries}
           </a>{" "}
           — Indeed Software Development Job Postings Index
-          (Feb 2020 = 100, Seasonally Adjusted)
+          (Feb 2020 = 100, Seasonally Adjusted),{" "}
+          {`as of ${JOBS_SOURCES.indeed.asOf}`}
         </p>
         <p>
           CS Degrees:{" "}
