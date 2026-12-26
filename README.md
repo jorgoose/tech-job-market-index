@@ -1,6 +1,6 @@
 # Tech Job Market Index
 
-Interactive visualization comparing **JOLTS job openings** in the Information sector (NAICS 51) with **national CS bachelor's degrees conferred** (CIP 11).
+Interactive visualization of **open tech jobs** tracked weekly by TrueUp, alongside a comparison of **JOLTS job openings** in the Information sector (NAICS 51) with **national CS bachelor's degrees conferred** (CIP 11).
 
 ## Project Structure
 
@@ -9,9 +9,12 @@ Interactive visualization comparing **JOLTS job openings** in the Information se
 │   ├── app/           # App router pages
 │   ├── components/    # Chart and table components
 │   ├── data/fred/     # Generated FRED data files (one JSON per series)
-│   └── lib/data.ts    # Job openings + CS completions datasets
+│   ├── data/trueup/   # Generated TrueUp data file
+│   ├── lib/data.ts    # Job openings + CS completions datasets
+│   └── lib/trueup.ts  # TrueUp open tech jobs dataset + paused check
 ├── scripts/
-│   └── refresh-fred.mjs  # Downloads FRED series and writes the data files
+│   ├── refresh-fred.mjs   # Downloads FRED series and writes the data files
+│   └── import-trueup.mjs  # Builds the TrueUp data file from its CSV (manual)
 ├── .github/workflows/
 │   └── refresh-data.yml  # Weekly scheduled refresh
 ├── visualize.py       # Python script for static matplotlib chart
@@ -64,8 +67,22 @@ The "as of" dates in the app come from each file's `lastObservation`, the latest
 
 To add a series, add an entry to `SERIES` in the script.
 
+## Updating the TrueUp Data
+
+trueup.io returns HTTP 403 to automated fetches, so TrueUp's weekly series is a stored snapshot taken from an Internet Archive copy of the page. It is updated by hand and is deliberately not part of the scheduled refresh, which would only fail with a 403.
+
+To update it:
+
+1. Open [trueup.io/job-trend](https://trueup.io/job-trend), or a [copy in the Internet Archive](https://web.archive.org/web/*/https://www.trueup.io/job-trend), in a browser. The full weekly series is in the page source, in the `__NEXT_DATA__` JSON under `props.pageProps.open_jobs_over_time`.
+2. Copy the weekly values into `data/trueup_open_tech_jobs.csv` (`date,open_tech_jobs`, oldest first). Copy them exactly. Never estimate a value or fill a gap: if TrueUp has no value for a week, leave that week out.
+3. In `scripts/import-trueup.mjs`, set `RETRIEVED_VIA` to the URL you copied from and `SNAPSHOT_DATE` to the date of that copy (today, if you used the live page).
+4. Run `node scripts/import-trueup.mjs` to regenerate `frontend/data/trueup/open_tech_jobs.json`. Don't edit that file by hand.
+
+The page shows an "Updates paused" flag when the latest observation is more than three weeks old. The flag is rechecked against the current date daily and clears once newer data is added. As of the November 22, 2026 snapshot, the latest observation is November 11, 2026 (281,328).
+
 ## Data Sources
 
+- **Open Tech Jobs**: [TrueUp](https://trueup.io/job-trend) — Weekly count of open tech jobs from 2022-01-01, stored from the [Internet Archive snapshot of November 22, 2026](https://web.archive.org/web/20261122082955/https://www.trueup.io/job-trend) because trueup.io returns HTTP 403 to automated fetches. [Updated manually](#updating-the-trueup-data).
 - **Job Openings**: [FRED JTU5100JOL](https://fred.stlouisfed.org/series/JTU5100JOL) — BLS JOLTS Job Openings: Information Sector, NAICS 51 (Thousands, Not Seasonally Adjusted)
 - **Software Job Postings**: [FRED IHLIDXUSTPSOFTDEVE](https://fred.stlouisfed.org/series/IHLIDXUSTPSOFTDEVE) — Indeed Software Development Job Postings Index (Feb 1 2020 = 100, 7-Day Average, Seasonally Adjusted)
 - **CS Degrees**: [NCES Digest Table 325.35](https://nces.ed.gov/programs/digest/d23/tables/dt23_325.35.asp) / [National Student Clearinghouse](https://www.studentclearinghouse.org/) — National CS bachelor's degrees conferred (CIP 11). 2023-24 estimated from [CRA Taulbee Survey](https://cra.org/resources/taulbee-survey/) growth rate.
