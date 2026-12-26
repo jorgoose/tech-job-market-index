@@ -145,6 +145,9 @@ export default function JobsEnrollmentChart() {
         </a>
         {" — "}
         {config.unit}
+        {" — "}
+        <span className="text-gray-500">as of {config.asOf}</span>
+        {config.latestMonthPartial && " (latest month is a partial average)"}
         {source === "indeed" && (
           <span className="text-amber-500 ml-1">
             (starts Feb 2020 — no pre-pandemic history)
